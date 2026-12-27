@@ -1,0 +1,9 @@
+node_modules/
+dist/
+
+# never any data or keys in this public repo
+.env*
+*.flaviobackup
+*.db
+*.csv
+client_secret*.json
