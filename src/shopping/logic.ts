@@ -22,6 +22,8 @@ export interface State extends Applied {
 export type ShoppingChange = Change &
   (
     | { type: "list.add"; uid: string; name: string; day: string | null }
+    | { type: "list.set"; uid: string; name?: string; day?: string | null }
+    | { type: "list.delete"; uid: string }
     | { type: "item.add"; uid: string; list: string; text: string }
     | { type: "item.set"; uid: string; text?: string; list?: string; done?: boolean }
     | { type: "item.delete"; uid: string }
@@ -36,6 +38,13 @@ export function view(state: State | null, pending: ShoppingChange[]): List[] {
   for (const c of pending) {
     if (c.type === "list.add") {
       if (!lists.some((l) => l.uid === c.uid)) lists.push({ uid: c.uid, name: c.name, day: c.day, items: [] });
+      continue;
+    }
+    if (c.type === "list.set" || c.type === "list.delete") {
+      const i = lists.findIndex((l) => l.uid === c.uid);
+      if (i < 0) continue;
+      if (c.type === "list.delete") lists.splice(i, 1);
+      else lists[i] = { ...lists[i], name: c.name ?? lists[i].name, day: c.day === undefined ? lists[i].day : c.day };
       continue;
     }
     if (c.type === "item.add") {

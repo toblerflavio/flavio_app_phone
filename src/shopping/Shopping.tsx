@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type MouseEvent } from "react";
 import { Dialog } from "../core/Dialog.tsx";
 import { load, newId, save } from "../core/store.ts";
 import { shopping } from "./area.ts";
@@ -10,6 +10,7 @@ export function Shopping() {
   useSyncExternalStore(shopping.subscribe, shopping.snapshot);
   const [shown, setShown] = useState<string[] | null>(() => load<string[]>("shopping.shown"));
   const [adding, setAdding] = useState(false);
+  const [changing, setChanging] = useState<List | null>(null);
   const [editing, setEditing] = useState<{ item: Item; list: List } | null>(null);
   const { leaving, finish, undo } = useFinish();
 
@@ -28,7 +29,7 @@ export function Shopping() {
     <main>
       <div className="picker" role="group" aria-label="Listen anzeigen">
         {lists.map((l) => (
-          <button key={l.uid} className="chip" aria-pressed={isShown(l)} onClick={() => toggle(l)}>
+          <button key={l.uid} className="chip" aria-pressed={isShown(l)} onClick={() => toggle(l)} onContextMenu={longPress(() => setChanging(l))}>
             <span>
               {l.name}
               {l.day && <small>{dayLabel(l.day)}</small>}
@@ -43,7 +44,7 @@ export function Shopping() {
       {lists.length === 0 && <p className="empty">{shopping.state ? "Noch keine Listen." : "Deine Listen erscheinen hier nach dem ersten Abgleich mit dem PC."}</p>}
       {lists.length > 0 && visible.length === 0 && <p className="empty">Tippe oben die Listen an, die du sehen willst.</p>}
       {visible.map((l) => (
-        <ListCard key={l.uid} list={l} onEdit={(item) => setEditing({ item, list: l })} onFinish={() => finish(l.items.filter((i) => i.done).map((i) => i.uid))} />
+        <ListCard key={l.uid} list={l} onChange={() => setChanging(l)} onEdit={(item) => setEditing({ item, list: l })} onFinish={() => finish(l.items.filter((i) => i.done).map((i) => i.uid))} />
       ))}
       {leaving.length > 0 && (
         <div className="toast" role="status">
@@ -51,13 +52,20 @@ export function Shopping() {
           <button onClick={undo}>Rückgängig</button>
         </div>
       )}
-      {adding && <NewList names={lists.map((l) => l.name)} onClose={() => setAdding(false)} onAdded={(uid) => show([...visible.map((x) => x.uid), uid])} />}
+      {adding && <ListDialog lists={lists} onClose={() => setAdding(false)} onAdded={(uid) => show([...visible.map((x) => x.uid), uid])} />}
+      {changing && <ListDialog list={changing} lists={lists} onClose={() => setChanging(null)} />}
       {editing && <EditItem {...editing} lists={lists} onClose={() => setEditing(null)} />}
     </main>
   );
 }
 
-function ListCard({ list, onEdit, onFinish }: { list: List; onEdit: (i: Item) => void; onFinish: () => void }) {
+/** On the phone a long press asks for the context menu. */
+const longPress = (f: () => void) => (e: MouseEvent) => {
+  e.preventDefault();
+  f();
+};
+
+function ListCard({ list, onChange, onEdit, onFinish }: { list: List; onChange: () => void; onEdit: (i: Item) => void; onFinish: () => void }) {
   const [text, setText] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const found = matches(text, shopping.state?.known ?? [], list.items);
@@ -70,7 +78,7 @@ function ListCard({ list, onEdit, onFinish }: { list: List; onEdit: (i: Item) =>
   }
   return (
     <section>
-      <h2>
+      <h2 onContextMenu={longPress(onChange)}>
         {list.name}
         {list.day && <small>{dayLabel(list.day)}</small>}
       </h2>
@@ -81,10 +89,7 @@ function ListCard({ list, onEdit, onFinish }: { list: List; onEdit: (i: Item) =>
               role="checkbox"
               aria-checked={i.done}
               onClick={() => shopping.add({ id: newId(), type: "item.set", uid: i.uid, done: !i.done })}
-              onContextMenu={(e) => {
-                e.preventDefault(); // a long press on the phone
-                onEdit(i);
-              }}
+              onContextMenu={longPress(() => onEdit(i))}
             >
               <span className="box" aria-hidden="true" />
               <span className="name">
@@ -127,24 +132,37 @@ function ListCard({ list, onEdit, onFinish }: { list: List; onEdit: (i: Item) =>
   );
 }
 
-function NewList({ names, onClose, onAdded }: { names: string[]; onClose: () => void; onAdded: (uid: string) => void }) {
-  const [name, setName] = useState("");
-  const [day, setDay] = useState("");
+/** A new list, or name, date and deleting of one. */
+function ListDialog({ list, lists, onClose, onAdded }: { list?: List; lists: List[]; onClose: () => void; onAdded?: (uid: string) => void }) {
+  const [name, setName] = useState(list?.name ?? "");
+  const [day, setDay] = useState(list?.day ?? "");
   const clean = name.split(/\s+/).filter(Boolean).join(" ");
-  const taken = names.some((n) => n.toLowerCase() === clean.toLowerCase());
+  const taken = lists.some((l) => l.uid !== list?.uid && l.name.toLowerCase() === clean.toLowerCase());
   function submit(e: FormEvent) {
     e.preventDefault();
-    const uid = newId();
-    shopping.add({ id: newId(), type: "list.add", uid, name: clean, day: day || null });
-    onAdded(uid);
+    if (list) {
+      const change = { ...(clean !== list.name ? { name: clean } : {}), ...(day !== (list.day ?? "") ? { day: day || null } : {}) };
+      if (Object.keys(change).length) shopping.add({ id: newId(), type: "list.set", uid: list.uid, ...change });
+    } else {
+      const uid = newId();
+      shopping.add({ id: newId(), type: "list.add", uid, name: clean, day: day || null });
+      onAdded?.(uid);
+    }
+    onClose();
+  }
+  function remove(l: List) {
+    const n = openCount(l);
+    const what = n === 0 ? "" : n === 1 ? " mit 1 offenen Ding" : ` mit ${n} offenen Dingen`;
+    if (!window.confirm(`«${l.name}»${what} löschen? Sie verschwindet auch auf dem PC.`)) return;
+    shopping.add({ id: newId(), type: "list.delete", uid: l.uid });
     onClose();
   }
   return (
-    <Dialog title="Neue Liste" onClose={onClose}>
+    <Dialog title={list ? "Liste ändern" : "Neue Liste"} onClose={onClose}>
       <form onSubmit={submit}>
         <label>
           Name
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. ein Laden" autoFocus autoComplete="off" maxLength={100} />
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. ein Laden" autoFocus={!list} autoComplete="off" maxLength={100} />
         </label>
         <label>
           Datum (optional)
@@ -152,11 +170,16 @@ function NewList({ names, onClose, onAdded }: { names: string[]; onClose: () => 
         </label>
         {taken && <p className="error">Eine Liste mit diesem Namen gibt es schon.</p>}
         <div className="buttons">
+          {list && (
+            <button type="button" className="danger" onClick={() => remove(list)}>
+              Löschen
+            </button>
+          )}
           <button type="button" onClick={onClose}>
             Abbrechen
           </button>
           <button className="primary" disabled={!clean || taken}>
-            Erstellen
+            {list ? "Speichern" : "Erstellen"}
           </button>
         </div>
       </form>

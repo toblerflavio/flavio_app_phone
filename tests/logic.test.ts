@@ -37,6 +37,15 @@ test("shows the PC's lists with the changes made here", () => {
   assert.deepEqual(show(view(STATE, [])), ["Migros: Brot,Milch", "Coop: "]); // the PC's lists stay as they are
   assert.deepEqual(view(null, []), []);
 });
+test("shows a changed and a deleted list", () => {
+  const seen = view(STATE, [
+    { id: "1", type: "list.set", uid: "m", day: "2026-12-31" },
+    { id: "2", type: "list.set", uid: "m", name: "Migros City" },
+    { id: "3", type: "list.delete", uid: "c" },
+  ]);
+  assert.deepEqual(seen.map((l) => [l.name, l.day, l.items.length]), [["Migros City", "2026-12-31", 2]]);
+  assert.equal(view(STATE, [{ id: "1", type: "list.set", uid: "m", day: "2026-12-31" }, { id: "2", type: "list.set", uid: "m", day: null }])[0].day, null);
+});
 test("suggests few and fitting things", () => {
   const known = ["Scharfer Salami", "Salami", "Milch", "Brot"];
   assert.deepEqual(matches("sal", known, []), ["Salami", "Scharfer Salami"]);
