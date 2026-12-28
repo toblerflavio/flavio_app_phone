@@ -42,6 +42,12 @@ export async function encrypt(key: string, name: string, data: unknown): Promise
   return JSON.stringify({ v: 1, iv: toB64(iv), data: toB64(new Uint8Array(box)) });
 }
 
+/** For photos: the 12 random bytes, then the encrypted content. */
+export async function encryptBytes(key: string, name: string, data: ArrayBuffer): Promise<Blob> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return new Blob([iv, await crypto.subtle.encrypt(params(iv, name), await aes(key), data)]);
+}
+
 /** null: nothing in it yet. */
 export async function decrypt<T>(key: string, name: string, text: string): Promise<T | null> {
   const k = await aes(key);

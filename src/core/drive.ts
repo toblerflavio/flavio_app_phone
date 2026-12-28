@@ -29,23 +29,44 @@ const create = async (meta: object): Promise<string> => (await (await call("driv
 export const read = async (id: string) => (await call(`drive/v3/files/${id}?alt=media`)).text();
 export const write = (id: string, text: string) => call(`upload/drive/v3/files/${id}?uploadType=media`, { method: "PATCH", headers: JSON_TYPE, body: text });
 
+const type = "application/octet-stream";
+/** Writes a whole file at once: a new one, or over the one with this id. Returns its id. */
+export async function upload(name: string, folder: string, id: string | null, content: Blob): Promise<string> {
+  if (id) {
+    await call(`upload/drive/v3/files/${id}?uploadType=media`, { method: "PATCH", headers: { "Content-Type": type }, body: content });
+    return id;
+  }
+  const edge = "flavio_app_phone_part";
+  const meta = JSON.stringify({ name, parents: [folder], mimeType: type });
+  const body = new Blob([`--${edge}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${edge}\r\nContent-Type: ${type}\r\n\r\n`, content, `\r\n--${edge}--`]);
+  return (await (await call("upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": `multipart/related; boundary=${edge}` }, body })).json()).id;
+}
+export async function remove(id: string): Promise<void> {
+  try {
+    await call(`drive/v3/files/${id}`, { method: "DELETE" });
+  } catch (e) {
+    if (!(e instanceof NotFound)) throw e; // already gone
+  }
+}
+export const findIn = (name: string, folder: string) => find(`name='${name}' and '${folder}' in parents`);
+
 type Ids = Record<string, string>;
 
-/** Runs f with the ids of these files; makes what is missing, also when it was deleted in Drive. */
+/** Runs f with the ids of these files and of their folder ("folder"); makes what is missing, also when it was deleted in Drive. */
 export async function withFiles<T>(names: string[], f: (ids: Ids) => Promise<T>): Promise<T> {
   const known = load<Ids>("files") ?? {};
-  if (names.every((n) => known[n])) {
+  if (known.folder && names.every((n) => known[n])) {
     try {
       return await f(known);
     } catch (e) {
       if (!(e instanceof NotFound)) throw e;
     }
   }
-  const type = "application/vnd.google-apps.folder";
-  const folder = (await find(`name='${FOLDER}' and mimeType='${type}'`)) ?? (await create({ name: FOLDER, mimeType: type }));
-  const ids: Ids = {};
+  const kind = "application/vnd.google-apps.folder";
+  const folder = (await find(`name='${FOLDER}' and mimeType='${kind}'`)) ?? (await create({ name: FOLDER, mimeType: kind }));
+  const ids: Ids = { folder };
   for (const n of names) {
-    ids[n] = (await find(`name='${n}' and '${folder}' in parents`)) ?? "";
+    ids[n] = (await findIn(n, folder)) ?? "";
     if (!ids[n]) {
       ids[n] = await create({ name: n, parents: [folder], mimeType: "application/json" });
       await write(ids[n], "{}");

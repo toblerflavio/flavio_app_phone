@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type MouseEvent } from "react";
 import { Dialog } from "../core/Dialog.tsx";
 import { newId } from "../core/store.ts";
+import { Photos } from "./Photos.tsx";
 import { plan, sport } from "./area.ts";
 import { addDays, entryLabel, iso, line, longDay, MEALS, number, parseDuration, parseNumber, shortDay, view, type DayView, type Entry, type Goal, type HabitDay, type Kind, type Target } from "./logic.ts";
 
@@ -53,12 +54,14 @@ export function Today() {
             <section className="fields">
               <h2>Essen</h2>
               {MEALS.map((m) => (
-                <TextField
-                  key={m.id}
-                  label={m.name + (v.written.photos.includes(m.id) ? " (mit Foto auf dem PC)" : "")}
-                  value={v.written.meals[m.id] ?? ""}
-                  onSave={(text) => plan.add({ id: newId(), type: "meal.set", date: day, meal: m.id, text })}
-                />
+                <div key={m.id} className="meal">
+                  <TextField
+                    label={m.name + (plan.state?.days[day]?.photos.includes(m.id) ? " (mit Foto auf dem PC)" : "")}
+                    value={v.written.meals[m.id] ?? ""}
+                    onSave={(text) => plan.add({ id: newId(), type: "meal.set", date: day, meal: m.id, text })}
+                  />
+                  <Photos day={day} meal={m.id} name={m.name} waiting={v.written.waiting.filter((c) => c.meal === m.id)} />
+                </div>
               ))}
             </section>
             <Sport entries={v.sport} day={day} />

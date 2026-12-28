@@ -9,6 +9,9 @@ and short notes), the shopping lists and a small bucket list. This repo holds **
 - It exchanges data with the PC app through two encrypted files per area in Google Drive: the PC
   writes `<area>_pc.json` (what to show), the phone writes `<area>_phone.json` (what was changed).
   The PC confirms changes, then the phone drops them.
+- Photos (of meals) go one way, to the PC: made smaller here, kept in the phone's database until there
+  is reception, then sent as one encrypted file each (`photo_<id>.bin`). Once the PC has a photo,
+  the file and the copy on the phone are deleted.
 - It may only see files it created itself (`drive.file`), nothing else in the Drive.
 - The files are encrypted (AES-GCM) with a key that is made on the PC and typed in here once.
 - No foreign code: only this app's own script runs, and it only talks to Google Drive (see the

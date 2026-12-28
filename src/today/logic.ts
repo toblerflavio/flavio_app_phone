@@ -46,10 +46,13 @@ export interface Target extends Span {
 }
 export interface Day {
   meals: Partial<Record<Meal, string>>;
-  photos: Meal[]; // the meals with photos on the PC
+  photos: Meal[]; // the meals with photos
   decision: string[];
   positive: string[];
   weight: number | null;
+}
+export interface Written extends Day {
+  waiting: PhotoChange[]; // photos the PC doesn't have yet
 }
 export interface PlanState extends Applied {
   from: string;
@@ -59,8 +62,12 @@ export interface PlanState extends Applied {
   targets: Target[];
   days: Record<string, Day>;
 }
-export type PlanChange = Change &
+export type PhotoChange = Change & { type: "meal.photo"; date: string; meal: Meal; photo: string };
+export type PlanChange =
+  | PhotoChange
+  | (Change &
   (
+    | { type: "meal.photo.delete"; uid: string }
     | { type: "habit.tick"; uid: string; date: string; on: boolean }
     | { type: "goal.add"; uid: string; date: string; title: string }
     | { type: "goal.set"; uid: string; title: string }
@@ -70,7 +77,7 @@ export type PlanChange = Change &
     | { type: "meal.set"; date: string; meal: Meal; text: string }
     | { type: "journal.set"; date: string; kind: Kind; old: string | null; text: string }
     | { type: "weight.set"; date: string; kg: number | null }
-  );
+  ));
 
 export interface Exercise {
   id: number;
@@ -107,7 +114,7 @@ export interface DayView {
   habits: HabitDay[];
   goals: Goal[]; // the day's, the week's and the month's
   targets: Target[];
-  written: Day;
+  written: Written;
   sport: Entry[];
 }
 
@@ -134,14 +141,17 @@ export const shortDay = (d: string) => new Intl.DateTimeFormat("de-CH", { weekda
 
 // ---------------------------------------------------------------- a day with the changes made here
 
-function written(state: PlanState | null, pending: PlanChange[], date: string): Day {
+function written(state: PlanState | null, pending: PlanChange[], date: string): Written {
   const old = state?.days[date];
-  const day: Day = { meals: { ...old?.meals }, photos: old?.photos ?? [], decision: [...(old?.decision ?? [])], positive: [...(old?.positive ?? [])], weight: old?.weight ?? null };
+  const day: Written = { meals: { ...old?.meals }, photos: [...(old?.photos ?? [])], waiting: [], decision: [...(old?.decision ?? [])], positive: [...(old?.positive ?? [])], weight: old?.weight ?? null };
   for (const c of pending) {
     if (!("date" in c) || c.date !== date) continue;
     if (c.type === "meal.set") {
       if (c.text) day.meals[c.meal] = c.text;
       else delete day.meals[c.meal];
+    } else if (c.type === "meal.photo") {
+      day.waiting.push(c);
+      if (!day.photos.includes(c.meal)) day.photos.push(c.meal);
     } else if (c.type === "weight.set") day.weight = c.kg;
     else if (c.type === "journal.set") {
       const texts = day[c.kind];

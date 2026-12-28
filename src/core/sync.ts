@@ -4,6 +4,7 @@ import type { Applied, Area, Change } from "./area.ts";
 import { accessToken } from "./auth.ts";
 import { WrongKey } from "./crypto.ts";
 import { LoginNeeded } from "./drive.ts";
+import { syncPhotos } from "./photos.ts";
 import { isOurs, load, save } from "./store.ts";
 
 export interface Status {
@@ -41,6 +42,8 @@ export async function sync(): Promise<void> {
     const at = Date.now();
     save("synced", at);
     set({ error: null, at });
+    // after everything else, one at a time: what is typed meanwhile doesn't wait for all of them
+    if (await syncPhotos(key, () => new Set(areas.flatMap((a) => a.pending.flatMap((c) => c.photo ?? []))))) again = true;
   } catch (e) {
     if (e instanceof LoginNeeded) set({ login: true });
     else if (e instanceof WrongKey) set({ error: "Der Schlüssel passt nicht zu dem auf dem PC. Du kannst ihn in den Einstellungen neu eingeben." });

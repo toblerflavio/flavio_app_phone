@@ -3,6 +3,7 @@ import { useOpenChanges } from "./areas.ts";
 import { Bucket } from "./bucket/Bucket.tsx";
 import { dropToken, login } from "./core/auth.ts";
 import { keyBytes } from "./core/crypto.ts";
+import { dropPhotos } from "./core/photos.ts";
 import { Dialog } from "./core/Dialog.tsx";
 import { clearAll, load, save } from "./core/store.ts";
 import { sync, useStatus } from "./core/sync.ts";
@@ -130,11 +131,12 @@ function Settings({ onClose, onSave }: { onClose: () => void; onSave: (key: stri
       <div className="buttons">
         <button
           className="danger"
-          onClick={() => {
+          onClick={async () => {
             const lost = open > 0 ? ` ${open} Änderungen sind noch nicht auf dem PC und gehen verloren.` : "";
             if (!window.confirm(`Schlüssel, Anmeldung und alle Daten von diesem Handy löschen?${lost} Die Daten auf dem PC bleiben.`)) return;
             dropToken();
             clearAll();
+            await dropPhotos().catch(() => undefined);
             location.reload();
           }}
         >

@@ -7,6 +7,7 @@ import { load, save } from "./store.ts";
 export interface Change {
   id: string;
   type: string;
+  photo?: string; // the id of a photo it brings (photos.ts)
 }
 export interface Applied {
   applied: string[]; // changes the PC has taken over
@@ -44,6 +45,11 @@ export class Area<S extends Applied, C extends Change> {
     save(`${this.id}.pending`, this.pending);
     this.tell();
     this.onChange();
+  }
+  /** Takes back a change; the PC may have it already, so another one has to undo it there. */
+  replace(id: string, undo: C): void {
+    this.pending = this.pending.filter((c) => c.id !== id);
+    this.add(undo);
   }
   private receive(state: S): void {
     const applied = new Set(state.applied);

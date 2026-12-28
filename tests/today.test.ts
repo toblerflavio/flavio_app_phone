@@ -69,13 +69,13 @@ test("what was changed here counts at once", () => {
   assert.equal(v.habits[3].waiting, false);
   assert.deepEqual(v.goals.map((g) => [g.title, g.done_on]), [["Post", TODAY], ["Neuer", null]]);
   assert.deepEqual(v.targets.map((t) => t.progress), [5, 41]);
-  assert.deepEqual(v.written, { meals: { snacks: "Schoggi" }, photos: [], decision: ["B"], positive: [], weight: 79.5 });
+  assert.deepEqual(v.written, { meals: { snacks: "Schoggi" }, photos: [], decision: ["B"], positive: [], waiting: [], weight: 79.5 });
   assert.equal(v.sport.length, 1);
   assert.deepEqual(STATE.goals[0].done_on, null); // the PC's state stays as it is
 });
 test("clearing takes the tick away again", () => {
   const v = see(YESTERDAY, [{ type: "journal.set", date: YESTERDAY, kind: "decision", old: "Kino", text: "" }, { type: "meal.set", date: YESTERDAY, meal: "noon", text: "" }, { type: "weight.set", date: YESTERDAY, kg: null }]);
-  assert.deepEqual(v.written, { meals: {}, photos: [], decision: [], positive: [], weight: null });
+  assert.deepEqual(v.written, { meals: {}, photos: [], decision: [], positive: [], waiting: [], weight: null });
   assert.equal(marks(v)[4], "decision -0/1");
 });
 test("works before the first exchange", () => {
@@ -87,4 +87,12 @@ test("reads what is typed", () => {
   assert.deepEqual(["", "80,5", "-1", "8o"].map(parseNumber), [null, 80.5, -1, undefined]);
   assert.equal(entryLabel({ date: TODAY, exercise: 1, duration: 65, distance: 5400, place: "Wald" }), "1:05 h · 5.4 km · Wald");
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+});
+
+test("photos the PC doesn't have yet count too", () => {
+  const v = see(TODAY, [{ type: "meal.photo", date: TODAY, meal: "snacks", photo: "p1" }, { type: "meal.photo", date: TODAY, meal: "snacks", photo: "p2" }]);
+  assert.deepEqual(v.written.photos, ["snacks"]);
+  assert.deepEqual(v.written.waiting.map((c) => c.photo), ["p1", "p2"]);
+  assert.equal(v.habits.find((h) => h.uid === "snacks")?.waiting, false);
+  assert.deepEqual(see(YESTERDAY).written.waiting, []);
 });
