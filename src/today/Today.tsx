@@ -527,18 +527,28 @@ function Report({ v, day, onClose }: { v: DayView; day: string; onClose: () => v
     <dialog ref={ref} className="report" onClose={onClose} onClick={() => ref.current?.close()} aria-label="Tagesbericht">
       <h2>{longDay(day)}</h2>
       <h3>Gewohnheiten</h3>
-      <ul className="marks">
-        {v.habits.map((h) => (
-          <li key={h.uid} className={h.on || h.got >= h.need ? "yes" : ""}>
-            <b>{h.on || h.got >= h.need ? "✓" : h.waiting ? "○" : "–"}</b>
-            <span>
-              {h.title}
-              {h.freq !== "day" && ` (${h.got}/${h.need})`}
-              {h.waiting && " (bis jetzt)"}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {FREQS.map((f) => {
+        const own = v.habits.filter((h) => h.freq === f.id);
+        return (
+          own.length > 0 && (
+            <div key={f.id} className="group">
+              <h4>{f.name}</h4>
+              <ul className="marks">
+                {own.map((h) => (
+                  <li key={h.uid} className={h.on || h.got >= h.need ? "yes" : ""}>
+                    <b>{h.on || h.got >= h.need ? "✓" : h.waiting ? "○" : "–"}</b>
+                    <span>
+                      {h.title}
+                      {h.freq !== "day" && ` (${h.got}/${h.need})`}
+                      {h.waiting && " (bis jetzt)"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        );
+      })}
       <h3>Essen</h3>
       <dl>
         {MEALS.map((m) => (

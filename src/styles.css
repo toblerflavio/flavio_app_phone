@@ -108,6 +108,8 @@ form .found { margin-top: -6px; }
 
 .report { max-width: none; width: 100vw; height: 100dvh; max-height: none; margin: 0; padding: calc(16px + env(safe-area-inset-top)) 16px 16px; border-radius: 0; font-size: 15px; line-height: 1.3; }
 .report h3 { margin: 12px 0 4px; color: var(--accent); }
+.group { margin-top: 6px; padding: 6px 10px 8px; border-radius: 10px; background: var(--surface-2); }
+.group h4 { margin: 0 0 4px; font-size: 13px; }
 .marks { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; }
 .marks li { display: flex; gap: 6px; border: 0; color: var(--muted); }
 .marks li.yes { color: var(--text); }
