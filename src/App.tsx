@@ -9,7 +9,7 @@ import { Shopping } from "./shopping/Shopping.tsx";
 import { Today } from "./today/Today.tsx";
 
 const TABS = [
-  { id: "today", name: "Heute", page: Today },
+  { id: "today", name: "Plan", page: Today },
   { id: "shopping", name: "Einkauf", page: Shopping },
 ];
 
