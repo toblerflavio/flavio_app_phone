@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useOpenChanges } from "./areas.ts";
+import { Bucket } from "./bucket/Bucket.tsx";
 import { dropToken, login } from "./core/auth.ts";
 import { keyBytes } from "./core/crypto.ts";
 import { Dialog } from "./core/Dialog.tsx";
@@ -11,6 +12,7 @@ import { Today } from "./today/Today.tsx";
 const TABS = [
   { id: "today", name: "Plan", page: Today },
   { id: "shopping", name: "Einkauf", page: Shopping },
+  { id: "bucket", name: "Bucketlist", page: Bucket },
 ];
 
 export function App() {
