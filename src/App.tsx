@@ -1,16 +1,29 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useOpenChanges } from "./areas.ts";
 import { dropToken, login } from "./core/auth.ts";
 import { keyBytes } from "./core/crypto.ts";
 import { Dialog } from "./core/Dialog.tsx";
 import { clearAll, load, save } from "./core/store.ts";
 import { sync, useStatus } from "./core/sync.ts";
-import { shopping } from "./shopping/area.ts";
 import { Shopping } from "./shopping/Shopping.tsx";
+import { Today } from "./today/Today.tsx";
+
+const TABS = [
+  { id: "today", name: "Heute", page: Today },
+  { id: "shopping", name: "Einkauf", page: Shopping },
+];
 
 export function App() {
   const [key, setKey] = useState(() => load<string>("key"));
   const [settings, setSettings] = useState(false);
+  const [tab, setTab] = useState(() => load<string>("tab"));
+  const { id, name, page: Page } = TABS.find((t) => t.id === tab) ?? TABS[0];
   const s = useStatus();
+  function open(to: string) {
+    save("tab", to);
+    setTab(to);
+    window.scrollTo(0, 0);
+  }
   function saveKey(k: string) {
     save("key", k);
     setKey(k);
@@ -27,14 +40,21 @@ export function App() {
   return (
     <>
       <header>
-        <h1>Einkauf</h1>
+        <h1>{name}</h1>
         <SyncButton />
         <button className="icon" onClick={() => setSettings(true)} aria-label="Einstellungen">
           ⋮
         </button>
       </header>
       {s.error && <p className="notice">{s.error}</p>}
-      <Shopping />
+      <Page />
+      <nav>
+        {TABS.map((t) => (
+          <button key={t.id} aria-current={t.id === id ? "page" : undefined} onClick={() => open(t.id)}>
+            {t.name}
+          </button>
+        ))}
+      </nav>
       {settings && <Settings onClose={() => setSettings(false)} onSave={saveKey} />}
     </>
   );
@@ -49,13 +69,12 @@ function ago(at: number, now: number): string {
 
 function SyncButton() {
   const s = useStatus();
-  useSyncExternalStore(shopping.subscribe, shopping.snapshot);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 20000);
     return () => clearInterval(timer);
   }, []);
-  const open = shopping.pending.length;
+  const open = useOpenChanges();
   return (
     <button className={`sync ${s.login ? "primary" : ""}`} onClick={() => (s.login ? login() : void sync())} disabled={s.busy}>
       {s.login ? "Anmelden" : "Abgleichen"}
@@ -94,7 +113,7 @@ function KeyForm({ onSave }: { onSave: (key: string) => void }) {
 }
 
 function Settings({ onClose, onSave }: { onClose: () => void; onSave: (key: string) => void }) {
-  const open = shopping.pending.length;
+  const open = useOpenChanges();
   return (
     <Dialog title="Einstellungen" onClose={onClose}>
       <p className="hint">Änderungen vom Handy kommen auf dem PC an, sobald die App dort läuft.{open > 0 && ` Noch nicht bestätigt: ${open}.`}</p>
@@ -111,7 +130,7 @@ function Settings({ onClose, onSave }: { onClose: () => void; onSave: (key: stri
           className="danger"
           onClick={() => {
             const lost = open > 0 ? ` ${open} Änderungen sind noch nicht auf dem PC und gehen verloren.` : "";
-            if (!window.confirm(`Schlüssel, Anmeldung und Listen von diesem Handy löschen?${lost} Die Listen auf dem PC bleiben.`)) return;
+            if (!window.confirm(`Schlüssel, Anmeldung und alle Daten von diesem Handy löschen?${lost} Die Daten auf dem PC bleiben.`)) return;
             dropToken();
             clearAll();
             location.reload();

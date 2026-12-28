@@ -1,7 +1,7 @@
 # Flavio App for the phone
 
-The phone side of my private app: a small web app for the shopping lists, more areas later. This
-repo holds **code only**. Without my Google account and my key, the page is an empty app.
+The phone side of my private app: a small web app with a page for the day (habits, goals, food, sport
+and short notes) and the shopping lists. This repo holds **code only**. Without my Google account and my key, the page is an empty app.
 
 ## How it works
 
@@ -30,6 +30,9 @@ npm run dev
 npm test && npm run build
 ```
 
-`src/core` is shared by all areas (store, encryption, login, Drive, exchange); `src/shopping` is the
-first area. A new area is an `Area` with its state and change types, a page, and the matching
-`phone` part of the module in the PC app.
+`src/core` is shared by all areas (store, encryption, login, Drive, exchange). `src/shopping` is the
+shopping page, `src/today` the page for the day, which shows two areas (`yearplan` and `exercise`). The
+PC sends a month ahead, so `src/today/logic.ts` works out each day even when the PC stays off.
+
+A new area is an `Area` with its state and change types, listed in `src/areas.ts`, a page (`TABS` in
+`src/App.tsx`), and the matching `phone` part of the module in the PC app.
