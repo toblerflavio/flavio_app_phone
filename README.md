@@ -1,7 +1,8 @@
 # Flavio App for the phone
 
 The phone side of my private app: a small web app with a page for the day (habits, goals, food, sport
-and short notes), the shopping lists and a small bucket list. This repo holds **code only**. Without my Google account and my key, the page is an empty app.
+and short notes), the shopping lists and the bucket list. This repo holds **code only**, plus public lists of
+zoos and roller coasters. Without my Google account and my key, the page is an empty app.
 
 ## How it works
 
@@ -36,7 +37,12 @@ npm test && npm run build
 `src/core` is shared by all areas (store, encryption, login, Drive, exchange). `src/shopping` is the
 shopping page, `src/today` the page for the day, which shows two areas (`yearplan` and `exercise`). The
 PC sends a month ahead, so `src/today/logic.ts` works out each day even when the PC stays off.
-`src/bucket` is the bucket list: open goals, a quick new one, and marking one as reached.
+`src/bucket` is the bucket list: goals to search, add, change and mark as reached, and the entries of
+lists and collections to tick or add.
+
+`public/lists` holds the zoos and roller coasters to pick from: © OpenStreetMap contributors, under the
+[ODbL](https://opendatacommons.org/licenses/odbl/). `node tools/places.mjs <path>` makes them anew from
+the PC app's lists and puts the new file names into `index.html`.
 
 A new area is an `Area` with its state and change types, listed in `src/areas.ts`, a page (`TABS` in
 `src/App.tsx`), and the matching `phone` part of the module in the PC app.
