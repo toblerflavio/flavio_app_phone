@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Dialog } from "../core/Dialog.tsx";
 import { newId } from "../core/store.ts";
+import { has } from "../core/text.ts";
 import { iso } from "../today/logic.ts";
 import { bucket } from "./area.ts";
-import { byGroup, country, dayLabel, findPlaces, has, type Entry, type Goal, type Place } from "./logic.ts";
+import { byGroup, country, dayLabel, findPlaces, type Entry, type Goal, type Place } from "./logic.ts";
 import { loadPlaces } from "./places.ts";
 
 const PICK: Record<string, string> = { zoos: "Zoo oder Aquarium, Name oder Ort", coasters: "Achterbahn, Name oder Park" };

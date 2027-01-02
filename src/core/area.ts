@@ -1,7 +1,7 @@
 /** One area of the app (e.g. shopping): what the PC sent last, plus the changes made here that the
  * PC hasn't confirmed yet. Everything is kept on the phone first, so it works without reception. */
 import { decrypt, encrypt } from "./crypto.ts";
-import { read, withFiles, write } from "./drive.ts";
+import { checksum, read, withFiles, write } from "./drive.ts";
 import { load, save } from "./store.ts";
 
 export interface Change {
@@ -67,8 +67,13 @@ export class Area<S extends Applied, C extends Change> {
     const pc = `${this.id}_pc.json`;
     const phone = `${this.id}_phone.json`;
     await withFiles([pc, phone], async (ids) => {
-      const state = await decrypt<S>(key, pc, await read(ids[pc]));
-      if (state) this.receive(state);
+      const sum = await checksum(ids[pc]);
+      const seen = sum && `${ids[pc]} ${key} ${sum}`;
+      if (!seen || load<string>(`${this.id}.seen`) !== seen) {
+        const state = await decrypt<S>(key, pc, await read(ids[pc]));
+        if (state) this.receive(state);
+        save(`${this.id}.seen`, seen);
+      }
       const now = `${ids[phone]} ${key} ${this.pending.map((c) => c.id).join()}`;
       if (load<string>(`${this.id}.sent`) === now) return;
       await write(ids[phone], await encrypt(key, phone, { changes: this.pending }));

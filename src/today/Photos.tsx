@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Dialog } from "../core/Dialog.tsx";
-import { keepPhoto, photoBlob } from "../core/photos.ts";
+import { Picture, PhotoSource } from "../core/PhotoParts.tsx";
+import { keepPhoto } from "../core/photos.ts";
 import { newId } from "../core/store.ts";
 import { plan } from "./area.ts";
 import type { Meal, PhotoChange } from "./logic.ts";
@@ -50,37 +51,10 @@ export function Photos({ day, meal, name, waiting }: { day: string; meal: Meal; 
   );
 }
 
-function Picture({ id, className }: { id: string; className?: string }) {
-  const [url, setUrl] = useState<string | null | undefined>(); // null: it isn't here any more
-  useEffect(() => {
-    let made: string | null = null;
-    let gone = false;
-    photoBlob(id)
-      .catch(() => null)
-      .then((b) => {
-        if (gone) return;
-        made = b && URL.createObjectURL(b);
-        setUrl(made);
-      });
-    return () => {
-      gone = true;
-      if (made) URL.revokeObjectURL(made);
-    };
-  }, [id]);
-  if (url === null) return <span>Foto fehlt</span>;
-  return url ? <img src={url} alt="" className={className} /> : null;
-}
-
-/** Camera and gallery are two buttons: with one for both, some phones only offer the gallery. */
 function AddPhoto({ day, meal, name, onClose }: { day: string; meal: Meal; name: string; onClose: () => void }) {
-  const camera = useRef<HTMLInputElement>(null);
-  const gallery = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  async function take(input: HTMLInputElement) {
-    const files = [...(input.files ?? [])];
-    input.value = "";
-    if (!files.length) return;
+  async function take(files: File[]) {
     setBusy(true);
     setError(null);
     let failed: string | null = null;
@@ -97,16 +71,7 @@ function AddPhoto({ day, meal, name, onClose }: { day: string; meal: Meal; name:
   }
   return (
     <Dialog title={`Foto: ${name}`} onClose={onClose}>
-      <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void take(e.currentTarget)} />
-      <input ref={gallery} type="file" accept="image/*" multiple hidden onChange={(e) => void take(e.currentTarget)} />
-      <div className="sources">
-        <button className="primary" disabled={busy} onClick={() => camera.current?.click()}>
-          Kamera
-        </button>
-        <button disabled={busy} onClick={() => gallery.current?.click()}>
-          Galerie
-        </button>
-      </div>
+      <PhotoSource multiple busy={busy} onFiles={(files) => void take(files)} />
       {busy && <p className="hint">Wird gespeichert …</p>}
       {error && <p className="error">{error}</p>}
     </Dialog>

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byGroup, country, findPlaces, has, view, type Entry, type Goal, type Place, type State } from "../src/bucket/logic.ts";
+import { byGroup, country, findPlaces, view, type Entry, type Goal, type Place, type State } from "../src/bucket/logic.ts";
+import { has } from "../src/core/text.ts";
 
 const goal = (uid: string, category: number, x: Partial<Goal> = {}): Goal => ({ uid, category, title: uid, done_on: null, auto: false, count: null, target: null, ...x });
 const STATE: State = {

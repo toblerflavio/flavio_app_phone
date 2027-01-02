@@ -1,6 +1,7 @@
 /** The bucket list: open goals, those reached lately, and the entries of lists and collections. The
  * PC's side: backend/modules/bucket/phone.py. */
 import type { Applied, Change } from "../core/area.ts";
+import { fold } from "../core/text.ts";
 
 export interface Category {
   id: number;
@@ -120,22 +121,6 @@ export function country(iso: string | null | undefined): string {
 export const where = (town: string | null | undefined, iso: string | null | undefined) => [town, country(iso)].filter(Boolean).join(", ");
 
 // ---------------------------------------------------------------- search
-
-/** Lower case, without accents. */
-export const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ß/g, "ss");
-
-/** Whether every word is somewhere in one of the texts. */
-export function has(text: string, ...within: (string | null | undefined)[]): boolean {
-  const all = fold(within.filter(Boolean).join(" "));
-  return fold(text)
-    .split(/\s+/)
-    .every((w) => all.includes(w));
-}
 
 /** A zoo or roller coaster of the lists that come with the app: id, name, country, town or park, size. */
 export type Place = [id: string, name: string, iso: string | null, town: string | null, size: number];

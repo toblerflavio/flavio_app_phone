@@ -1,32 +1,30 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useOpenChanges } from "./areas.ts";
 import { Bucket } from "./bucket/Bucket.tsx";
+import { Collections } from "./collections/Collections.tsx";
 import { dropToken, login } from "./core/auth.ts";
 import { keyBytes } from "./core/crypto.ts";
 import { dropPhotos } from "./core/photos.ts";
 import { Dialog } from "./core/Dialog.tsx";
 import { clearAll, load, save } from "./core/store.ts";
 import { sync, useStatus } from "./core/sync.ts";
+import { useTab } from "./core/tab.ts";
 import { Shopping } from "./shopping/Shopping.tsx";
 import { Today } from "./today/Today.tsx";
 
 const TABS = [
-  { id: "today", name: "Plan", page: Today },
-  { id: "shopping", name: "Einkauf", page: Shopping },
-  { id: "bucket", name: "Bucketlist", page: Bucket },
+  { id: "today", name: "Plan", page: Today, icon: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" },
+  { id: "shopping", name: "Einkauf", page: Shopping, icon: "M3 4h3l2 11h10l2-8H7M10 19h.01M17 19h.01" },
+  { id: "bucket", name: "Bucketlist", page: Bucket, icon: "M6 21V4M6 5h12l-3 4 3 4H6" },
+  { id: "collections", name: "Sammlungen", page: Collections, icon: "M4 4h16v5H4zM6 9v11h12V9M10 13h4" },
 ];
 
 export function App() {
   const [key, setKey] = useState(() => load<string>("key"));
   const [settings, setSettings] = useState(false);
-  const [tab, setTab] = useState(() => load<string>("tab"));
-  const { id, name, page: Page } = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const { tab: id, visit, open } = useTab(TABS.map((t) => t.id));
+  const { name, page: Page } = TABS.find((t) => t.id === id)!;
   const s = useStatus();
-  function open(to: string) {
-    save("tab", to);
-    setTab(to);
-    window.scrollTo(0, 0);
-  }
   function saveKey(k: string) {
     save("key", k);
     setKey(k);
@@ -50,10 +48,13 @@ export function App() {
         </button>
       </header>
       {s.error && <p className="notice">{s.error}</p>}
-      <Page />
+      <Page key={`${id} ${visit}`} />
       <nav>
         {TABS.map((t) => (
           <button key={t.id} aria-current={t.id === id ? "page" : undefined} onClick={() => open(t.id)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={t.icon} />
+            </svg>
             {t.name}
           </button>
         ))}
@@ -82,8 +83,7 @@ function SyncButton() {
     <button className={`sync ${s.login ? "primary" : ""}`} onClick={() => (s.login ? login() : void sync())} disabled={s.busy}>
       {s.login ? "Anmelden" : "Abgleichen"}
       <small>
-        {s.at ? ago(s.at, Math.max(now, s.at)) : "noch nie"}
-        {open > 0 && ` · ${open} offen`}
+        {open > 0 ? `${open} offen` : s.at ? ago(s.at, Math.max(now, s.at)) : "noch nie"}
       </small>
     </button>
   );

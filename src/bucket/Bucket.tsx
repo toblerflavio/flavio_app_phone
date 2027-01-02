@@ -1,10 +1,11 @@
 import { useState, useSyncExternalStore, type FormEvent, type MouseEvent } from "react";
 import { Dialog } from "../core/Dialog.tsx";
 import { load, newId, save } from "../core/store.ts";
+import { has } from "../core/text.ts";
 import { iso } from "../today/logic.ts";
 import { bucket } from "./area.ts";
 import { ListPage } from "./ListPage.tsx";
-import { dayLabel, has, view, where, type Goal, type Kind } from "./logic.ts";
+import { dayLabel, view, where, type Goal, type Kind } from "./logic.ts";
 
 /** The open goals by category. A tap opens a goal (a list or collection: its entries), a long press
  * changes it. */

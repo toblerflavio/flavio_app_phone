@@ -27,6 +27,8 @@ async function find(q: string): Promise<string | null> {
 const create = async (meta: object): Promise<string> => (await (await call("drive/v3/files?fields=id", { method: "POST", headers: JSON_TYPE, body: JSON.stringify(meta) })).json()).id;
 
 export const read = async (id: string) => (await call(`drive/v3/files/${id}?alt=media`)).text();
+/** Changes with the content of a file: what didn't change isn't loaded again. */
+export const checksum = async (id: string): Promise<string | null> => (await (await call(`drive/v3/files/${id}?fields=md5Checksum`)).json()).md5Checksum ?? null;
 export const write = (id: string, text: string) => call(`upload/drive/v3/files/${id}?uploadType=media`, { method: "PATCH", headers: JSON_TYPE, body: text });
 
 const type = "application/octet-stream";
